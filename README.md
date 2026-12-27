@@ -8,13 +8,13 @@ Setiap paket berisi model perangkat dari satu vendor: data port, daya, ukuran, d
 
 1. Buka [Releases](../../releases), lalu pilih tag yang sama dengan versi NetGeo Anda.
 2. Unduh berkas `.ngpack` vendor yang diperlukan.
-3. Di NetGeo, buka **Settings**, pilih bagian paket perangkat, lalu pasang dan aktifkan berkasnya.
+3. Di NetGeo, buka **Settings > Device Packs**, pasang berkasnya, lalu aktifkan.
 
 Paket dibuat otomatis dari kode NetGeo pada tag tersebut. `SHA256SUMS` di setiap rilis dapat dipakai untuk memeriksa unduhan.
 
 ## In English
 
-Extra device packs for NetGeo, one file per vendor. Pick the release with the same tag as your NetGeo version, download the `.ngpack` you need, and install it from **Settings**. Only devices checked against their datasheets are included.
+Extra device packs for NetGeo, one file per vendor. Pick the release with the same tag as your NetGeo version, download the `.ngpack` you need, and install it from **Settings > Device Packs**. Only devices checked against their datasheets are included.
 
 ## Lisensi
 

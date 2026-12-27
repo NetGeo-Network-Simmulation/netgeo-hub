@@ -71,7 +71,7 @@ jobs:
           {
             echo "Device packs for [NetGeo $TAG](https://github.com/$SOURCE/releases/tag/$TAG)."
             echo
-            echo "Download the vendor you need, then open **Settings > Device packs** in NetGeo and install the file."
+            echo "Download the vendor you need, then open **Settings > Device Packs** in NetGeo and install the file."
             echo
             echo 'Verify: `sha256sum --ignore-missing -c SHA256SUMS`'
           } > notes.md
