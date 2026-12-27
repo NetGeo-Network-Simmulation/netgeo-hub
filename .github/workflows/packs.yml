@@ -1,0 +1,78 @@
+# Builds the vendor device packs from the netgeo repository at a release tag and
+# publishes them here under the same tag. Reads a public repository and writes only
+# to this one, so it needs no extra secret.
+name: device-packs
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "netgeo release tag (empty = newest release)"
+        required: false
+  schedule:
+    - cron: "17 3 * * *"  # picks up a new netgeo release within a day
+
+permissions:
+  contents: write
+
+concurrency: device-packs
+
+jobs:
+  packs:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: NetGeo-Network-Simmulation/netgeo
+      INPUT_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Pick the release
+        id: pick
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-$(gh api "repos/$SOURCE/releases?per_page=1" -q '.[0].tag_name')}"
+          [[ "$tag" =~ ^v[0-9]+(\.[0-9]+)+(-[a-z]+\.[0-9]+)?$ ]] || { echo "not a release tag: $tag" >&2; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          # v1.2.x and older have no pack builder
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || [[ "$tag" == v1.[0-2].* ]]; then
+            echo "nothing to do for $tag"; echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.pick.outputs.build == 'true'
+        with:
+          repository: ${{ env.SOURCE }}
+          ref: refs/tags/${{ steps.pick.outputs.tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        if: steps.pick.outputs.build == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Build the packs
+        if: steps.pick.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          pip install -q -r backend/requirements.txt
+          python scripts/build_all_bundles.py --profile release
+
+      - name: Publish under the same tag
+        if: steps.pick.outputs.build == 'true'
+        env:
+          TAG: ${{ steps.pick.outputs.tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packs=(build/ngpack/*.ngpack)
+          (( ${#packs[@]} )) || { echo "no pack passed the checks" >&2; exit 1; }
+          pre=(); case "$TAG" in *-*) pre=(--prerelease) ;; esac
+          {
+            echo "Device packs for [NetGeo $TAG](https://github.com/$SOURCE/releases/tag/$TAG)."
+            echo
+            echo "Download the vendor you need, then open **Settings > Device packs** in NetGeo and install the file."
+            echo
+            echo 'Verify: `sha256sum --ignore-missing -c SHA256SUMS`'
+          } > notes.md
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --notes-file notes.md "${pre[@]}" "${packs[@]}" build/ngpack/SHA256SUMS
